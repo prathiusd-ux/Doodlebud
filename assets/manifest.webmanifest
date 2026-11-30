@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "Doodlebud",
+  "short_name": "Doodlebud",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fbf7eb",
+  "theme_color": "#fbf7eb",
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
