@@ -1513,6 +1513,21 @@
     } finally { form.reset(); submit.disabled = false; }
   };
 
+  function openParentDashboard(grant, expiresIn) {
+    modeVersion += 1;
+    parentGrant = grant;
+    byId("parent-message").textContent = "";
+    navigate("parent");
+    loadProfiles();
+    clearTimeout(parentTimer);
+    parentTimer = setTimeout(() => {
+      lockParent();
+      showUnlock();
+      byId("unlock-message").textContent = "The dashboard locked. Enter your PIN to reopen it.";
+    }, expiresIn * 1000);
+    window.scrollTo(0, 0);
+  }
+
   function textElement(tag, text, className) {
     const node = document.createElement(tag);
     node.textContent = text;
@@ -1651,7 +1666,9 @@
       try {
         const result = await api(`/${route}`, {method:"POST", body:JSON.stringify(Object.fromEntries(new FormData(form)))});
         form.reset();
-        selectMode(result);
+        const {grant, expires_in: expiresIn, ...account} = result;
+        selectMode(account);
+        if (route === "register" && grant) openParentDashboard(grant, expiresIn);
       } catch (error) {
         byId("login-message").textContent = error.message;
       } finally { submit.disabled = false; }

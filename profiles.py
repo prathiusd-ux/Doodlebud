@@ -161,6 +161,7 @@ def set_session(request, response, *, account_id):
                    (session_digest(token), account_id, None, now + SESSION_AGE))
     response.set_cookie(COOKIE, token, max_age=SESSION_AGE, httponly=True, samesite="strict",
                         secure=request.url.scheme == "https")
+    return token
 
 
 def authenticate(request, identity, password, row, error):
@@ -198,8 +199,15 @@ def register(body: AccountRegistration, request: Request, response: Response):
                                     (username, secret_hash(body.password), secret_hash(body.pin))).lastrowid
     except sqlite3.IntegrityError as exc:
         raise HTTPException(409, "That username is already taken.") from exc
-    set_session(request, response, account_id=account_id)
-    return {"role": "adult", "name": username, "pin_set": True}
+    token = set_session(request, response, account_id=account_id)
+    # The PIN was just chosen, so open the parent dashboard straight away.
+    grant = secrets.token_urlsafe(32)
+    with database() as db:
+        db.execute("INSERT INTO parent_access VALUES (?, ?, ?)",
+                   (session_digest(grant), session_digest(token), int(time.time()) + PARENT_ACCESS_AGE))
+    response.headers["Cache-Control"] = "no-store"
+    return {"role": "adult", "name": username, "pin_set": True,
+            "grant": grant, "expires_in": PARENT_ACCESS_AGE}
 
 
 @router.post("/adult-login")
